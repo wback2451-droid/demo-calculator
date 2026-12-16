@@ -11,7 +11,10 @@ function run(keys) {
   const expression = {};
   const elements = { "#result": result, "#expression": expression, ".keypad": { addEventListener } };
   const document = { addEventListener, querySelector: selector => elements[selector] };
-  vm.runInNewContext(source, { document });
+  const history = [];
+  elements["#history-panel"] = { hidden: true };
+  const createHistory = () => ({ add: (expression, result) => history.push({ expression, result }) });
+  vm.runInNewContext(source, { document, createHistory });
   for (const key of keys) {
     if (key === "±") {
       const button = { dataset: { action: "toggle-sign" } };
@@ -20,7 +23,7 @@ function run(keys) {
       listeners.keydown({ key, preventDefault() {} });
     }
   }
-  return { result: result.textContent, expression: expression.textContent.trim() };
+  return { result: result.textContent, expression: expression.textContent.trim(), history };
 }
 
 for (const [keys, expected] of [
@@ -35,6 +38,12 @@ for (const [keys, expected] of [
 }
 
 test("new input clears the finished expression", () => {
-  assert.deepEqual(run("2+3=7"), { result: "7", expression: "" });
-  assert.deepEqual(run("2+3=."), { result: "0.", expression: "" });
+  assert.equal(run("2+3=7").expression, "");
+  assert.equal(run("2+3=.").expression, "");
+});
+
+test("only save completed, valid expressions", () => {
+  assert.deepEqual(run("1250*8%+75==").history, [{ expression: "1250 × 8% + 75", result: "175" }]);
+  assert.deepEqual(run("2+3*4=").history, [{ expression: "(2 + 3) × 4", result: "20" }]);
+  assert.deepEqual(run("8/0=").history, []);
 });

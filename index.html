@@ -12,39 +12,56 @@
   </head>
   <body>
     <main class="calculator" aria-label="Calculator">
+      <button id="history-toggle" aria-label="History" aria-controls="history-panel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg>
+      </button>
       <section class="display" aria-live="polite">
         <p class="expression" id="expression">&nbsp;</p>
         <p class="result" id="result">0</p>
         <div class="display-line" aria-hidden="true"><span></span></div>
       </section>
 
-      <section class="keypad" aria-label="Calculator keys">
-        <button class="key utility" data-action="clear">C</button>
-        <button class="key utility" data-action="toggle-sign">+/-</button>
-        <button class="key utility" data-action="percent">%</button>
-        <button class="key operator" data-value="÷" aria-label="Divide">÷</button>
+      <div class="controls">
+        <section class="keypad" aria-label="Calculator keys">
+          <button class="key utility" data-action="clear">C</button>
+          <button class="key utility" data-action="toggle-sign">+/-</button>
+          <button class="key utility" data-action="percent">%</button>
+          <button class="key operator" data-value="÷" aria-label="Divide">÷</button>
 
-        <button class="key" data-value="7">7</button>
-        <button class="key" data-value="8">8</button>
-        <button class="key" data-value="9">9</button>
-        <button class="key operator" data-value="×" aria-label="Multiply">×</button>
+          <button class="key" data-value="7">7</button>
+          <button class="key" data-value="8">8</button>
+          <button class="key" data-value="9">9</button>
+          <button class="key operator" data-value="×" aria-label="Multiply">×</button>
 
-        <button class="key" data-value="4">4</button>
-        <button class="key" data-value="5">5</button>
-        <button class="key" data-value="6">6</button>
-        <button class="key operator" data-value="−" aria-label="Subtract">−</button>
+          <button class="key" data-value="4">4</button>
+          <button class="key" data-value="5">5</button>
+          <button class="key" data-value="6">6</button>
+          <button class="key operator" data-value="−" aria-label="Subtract">−</button>
 
-        <button class="key" data-value="1">1</button>
-        <button class="key" data-value="2">2</button>
-        <button class="key" data-value="3">3</button>
-        <button class="key operator" data-value="+" aria-label="Add">+</button>
+          <button class="key" data-value="1">1</button>
+          <button class="key" data-value="2">2</button>
+          <button class="key" data-value="3">3</button>
+          <button class="key operator" data-value="+" aria-label="Add">+</button>
 
-        <button class="key utility icon" data-action="backspace" aria-label="Delete last digit">⌫</button>
-        <button class="key" data-value="0">0</button>
-        <button class="key" data-value=".">.</button>
-        <button class="key equals" data-action="calculate" aria-label="Equals">=</button>
-      </section>
+          <button class="key utility icon" data-action="backspace" aria-label="Delete last digit">⌫</button>
+          <button class="key" data-value="0">0</button>
+          <button class="key" data-value=".">.</button>
+          <button class="key equals" data-action="calculate" aria-label="Equals">=</button>
+        </section>
+        <section id="history-panel" aria-labelledby="history-title" hidden>
+          <header>
+            <h2 id="history-title">History</h2>
+            <button id="erase" aria-label="Clear history">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+            </button>
+            <button id="close-history" aria-label="Close history">×</button>
+          </header>
+          <div id="entries"></div>
+          <p id="hint"></p>
+        </section>
+      </div>
     </main>
+    <script src="history.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
