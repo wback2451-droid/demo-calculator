@@ -7,6 +7,8 @@ let operator = null;
 let phase = "entry";
 let expression = "";
 let percentLabel = "";
+const historyPanel = document.querySelector("#history-panel");
+const calculations = createHistory();
 
 const operations = {
   "+": (a, b) => a + b,
@@ -47,11 +49,12 @@ function enter(key) {
   }
 }
 
-function calculate() {
+function calculate(intermediate = false) {
   if (!operator || phase === "pending") return;
   const answer = format(operations[operator](previous, Number(current)));
   if (answer === "Error") return reset("Error");
-  expression += " " + (percentLabel || current) + " =";
+  expression += " " + (percentLabel || current);
+  if (!intermediate) calculations.add(expression, answer);
   current = answer;
   previous = operator = null;
   percentLabel = "";
@@ -60,14 +63,19 @@ function calculate() {
 
 function chooseOperator(key) {
   // A basic calculator evaluates each completed operation left to right.
-  calculate();
+  const chaining = operator && phase !== "pending";
+  calculate(true);
   if (phase === "error") {
     phase = "invalidChain";
     return;
   }
   previous = Number(current);
   operator = key;
-  expression = current + " " + key;
+  let left = current;
+  if (chaining) left = expression;
+  if (phase === "pending") left = expression.slice(0, -2);
+  if ((key === "×" || key === "÷") && / [−+] /.test(left)) left = "(" + left + ")";
+  expression = left + " " + key;
   percentLabel = "";
   phase = "pending";
 }
@@ -110,6 +118,14 @@ function handleInput(key) {
   render();
 }
 
+function reuseResult(value) {
+  if (!operator) reset();
+  current = value;
+  percentLabel = "";
+  phase = operator ? "recalled" : "result";
+  render();
+}
+
 document.querySelector(".keypad").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (button) handleInput(button.dataset.value ?? button.dataset.action);
@@ -121,10 +137,13 @@ const shortcuts = {
 };
 
 document.addEventListener("keydown", (event) => {
+  if (!historyPanel.hidden) return;
+  if (event.key === "Enter" && event.target?.id === "history-toggle" && !operator) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   const key = event.key;
   if (!/^[0-9.]$/.test(key) && !Object.hasOwn(shortcuts, key)) return;
   event.preventDefault();
+  if (event.target?.id === "history-toggle") event.target.blur();
   handleInput(shortcuts[key] ?? key);
 });
 
