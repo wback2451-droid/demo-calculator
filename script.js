@@ -4,121 +4,128 @@ const resultEl = document.querySelector("#result");
 let current = "0";
 let previous = null;
 let operator = null;
-let waitingForOperand = false;
+let phase = "entry";
 let expression = "";
+let percentLabel = "";
 
-const symbols = { "+": "+", "−": "−", "×": "×", "÷": "÷" };
+const operations = {
+  "+": (a, b) => a + b,
+  "−": (a, b) => a - b,
+  "×": (a, b) => a * b,
+  "÷": (a, b) => a / b,
+};
 
 function render() {
   resultEl.textContent = current;
+  resultEl.classList.toggle("compact", current.length > 7);
   expressionEl.textContent = expression || "\u00a0";
 }
 
-function formatNumber(value) {
+function reset(value = "0") {
+  current = value;
+  previous = operator = null;
+  expression = percentLabel = "";
+  phase = value === "Error" ? "error" : "entry";
+}
+
+function format(value) {
   if (!Number.isFinite(value)) return "Error";
-  const rounded = Math.round((value + Number.EPSILON) * 1e10) / 1e10;
-  return String(rounded);
+  return String(Number(value.toPrecision(15)));
 }
 
-function inputDigit(digit) {
-  if (current === "Error" || waitingForOperand) {
-    current = digit;
-    waitingForOperand = false;
+function enter(key) {
+  if (phase === "result") reset();
+  if (phase !== "entry") current = "0";
+  phase = "entry";
+  percentLabel = "";
+  if (key === ".") {
+    if (!current.includes(".")) current += ".";
+  } else if (current === "0" || current === "-0") {
+    current = current.replace("0", key);
   } else {
-    current = current === "0" ? digit : current + digit;
+    current += key;
   }
-  render();
 }
 
-function inputDecimal() {
-  if (current === "Error" || waitingForOperand) {
-    current = "0.";
-    waitingForOperand = false;
-  } else if (!current.includes(".")) {
-    current += ".";
+function calculate() {
+  if (!operator || phase === "pending") return;
+  const answer = format(operations[operator](previous, Number(current)));
+  if (answer === "Error") return reset("Error");
+  expression += " " + (percentLabel || current) + " =";
+  current = answer;
+  previous = operator = null;
+  percentLabel = "";
+  phase = "result";
+}
+
+function chooseOperator(key) {
+  // A basic calculator evaluates each completed operation left to right.
+  calculate();
+  if (phase === "error") {
+    phase = "invalidChain";
+    return;
   }
-  render();
-}
-
-function chooseOperator(nextOperator) {
-  if (current === "Error") return clear();
-  const value = Number(current);
-  if (operator && !waitingForOperand) calculate(false);
-  previous = operator && !waitingForOperand ? Number(current) : value;
-  operator = nextOperator;
-  expression = `${formatNumber(previous)} ${symbols[nextOperator]}`;
-  waitingForOperand = true;
-  render();
-}
-
-function calculate(showExpression = true) {
-  if (operator === null || previous === null) return;
-  const next = Number(current);
-  let answer;
-  if (operator === "+") answer = previous + next;
-  if (operator === "−") answer = previous - next;
-  if (operator === "×") answer = previous * next;
-  if (operator === "÷") answer = next === 0 ? NaN : previous / next;
-  if (showExpression) expression = `${formatNumber(previous)} ${symbols[operator]} ${formatNumber(next)} =`;
-  current = formatNumber(answer);
-  previous = null;
-  operator = null;
-  waitingForOperand = true;
-  render();
-}
-
-function clear() {
-  current = "0";
-  previous = null;
-  operator = null;
-  waitingForOperand = false;
-  expression = "";
-  render();
-}
-
-function toggleSign() {
-  if (current !== "0" && current !== "Error") current = current.startsWith("-") ? current.slice(1) : `-${current}`;
-  render();
+  previous = Number(current);
+  operator = key;
+  expression = current + " " + key;
+  percentLabel = "";
+  phase = "pending";
 }
 
 function percent() {
-  if (current !== "Error") current = formatNumber(Number(current) / 100);
-  render();
+  if (phase === "pending" || phase === "percent") return;
+  if (!operator) expression = "";
+  const base = operator === "+" || operator === "−" ? previous : 1;
+  percentLabel = current + "%";
+  current = format(base * (Number(current) / 100));
+  if (current === "Error") return reset("Error");
+  phase = "percent";
 }
 
-function backspace() {
-  if (waitingForOperand || current === "Error") return;
-  current = current.length > 1 ? current.slice(0, -1) : "0";
-  if (current === "-") current = "0";
-  render();
+function negate(value) {
+  return value.startsWith("-") ? value.slice(1) : "-" + value;
 }
 
-function handleInput(value) {
-  if (/^\d$/.test(value)) inputDigit(value);
-  else if (value === ".") inputDecimal();
-  else if (Object.hasOwn(symbols, value)) chooseOperator(value);
+function handleInput(key) {
+  const numeric = /^[0-9.]$/.test(key);
+  if (key === "clear") reset();
+  else if (phase === "invalidChain") {
+    // Ignore the remainder of an invalid chain until clear or equals.
+    if (key === "calculate") phase = "error";
+  } else if (phase === "error") {
+    if (numeric) enter(key);
+  } else if (numeric) enter(key);
+  else if (Object.hasOwn(operations, key)) chooseOperator(key);
+  else if (key === "calculate") calculate();
+  else if (key === "percent") percent();
+  else if (key === "toggle-sign") {
+    if (phase === "pending") enter("0");
+    if (!operator) expression = "";
+    current = negate(current);
+    if (percentLabel) percentLabel = negate(percentLabel);
+  } else if (key === "backspace" && phase === "entry") {
+    current = current.slice(0, -1);
+    if (!current || current === "-") current = "0";
+  }
+  render();
 }
 
 document.querySelector(".keypad").addEventListener("click", (event) => {
   const button = event.target.closest("button");
-  if (!button) return;
-  if (button.dataset.value) return handleInput(button.dataset.value);
-  const action = button.dataset.action;
-  if (action === "clear") clear();
-  if (action === "toggle-sign") toggleSign();
-  if (action === "percent") percent();
-  if (action === "backspace") backspace();
-  if (action === "calculate") calculate();
+  if (button) handleInput(button.dataset.value ?? button.dataset.action);
 });
 
+const shortcuts = {
+  "/": "÷", "*": "×", "-": "−", "+": "+", "%": "percent",
+  Enter: "calculate", "=": "calculate", Escape: "clear", Backspace: "backspace",
+};
+
 document.addEventListener("keydown", (event) => {
-  const keyMap = { "/": "÷", "*": "×", "-": "−", "+": "+" };
-  if (/^\d$/.test(event.key) || event.key === ".") handleInput(event.key);
-  else if (keyMap[event.key]) handleInput(keyMap[event.key]);
-  else if (event.key === "Enter" || event.key === "=") calculate();
-  else if (event.key === "Escape") clear();
-  else if (event.key === "Backspace") backspace();
-  else if (event.key === "%") percent();
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  const key = event.key;
+  if (!/^[0-9.]$/.test(key) && !Object.hasOwn(shortcuts, key)) return;
+  event.preventDefault();
+  handleInput(shortcuts[key] ?? key);
 });
 
 render();

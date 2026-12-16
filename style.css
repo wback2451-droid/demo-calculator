@@ -28,7 +28,7 @@ body {
   box-shadow: 0 28px 70px rgba(18, 29, 48, .28), inset 0 1px 0 rgba(255,255,255,.05);
 }
 
-.display { padding: 3px 2px 26px; text-align: right; }
+.display { min-width: 0; padding: 3px 2px 26px; text-align: right; }
 .expression {
   min-height: 24px;
   margin: 0 0 4px;
@@ -40,13 +40,16 @@ body {
 }
 .result {
   margin: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: clamp(48px, 13vw, 76px);
   font-weight: 700;
   letter-spacing: -3px;
   line-height: 1.1;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+.result.compact {
+  font-size: clamp(24px, 6vw, 36px);
+  line-height: 1.4;
+  letter-spacing: -1px;
 }
 .display-line { height: 3px; margin-top: 22px; border-radius: 99px; background: #323c4e; }
 .display-line span { display: block; width: 25%; height: 100%; border-radius: inherit; background: #1685ff; box-shadow: 0 0 12px #1685ff; }
