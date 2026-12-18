@@ -9,6 +9,11 @@ let expression = "";
 let percentLabel = "";
 const historyPanel = document.querySelector("#history-panel");
 const calculations = createHistory();
+const science = document.querySelector(".science");
+const modes = document.querySelector(".modes");
+let degrees = true;
+let second = false;
+let tokens = [];
 
 const operations = {
   "+": (a, b) => a + b,
@@ -21,9 +26,11 @@ function render() {
   resultEl.textContent = current;
   resultEl.classList.toggle("compact", current.length > 7);
   expressionEl.textContent = expression || "\u00a0";
+  expressionEl.scrollLeft = expressionEl.scrollWidth;
 }
 
 function reset(value = "0") {
+  tokens = [];
   current = value;
   previous = operator = null;
   expression = percentLabel = "";
@@ -94,7 +101,55 @@ function negate(value) {
   return value.startsWith("-") ? value.slice(1) : "-" + value;
 }
 
+function updateScientific(key, recalled) {
+  if (key === "clear") return reset();
+  if (!tokens.length) {
+    if (phase === "result" && key === "calculate") return;
+    if (phase === "error" || phase === "invalidChain") reset();
+    if (operator) tokens.push(String(previous), operator);
+    const startNew = /^[0-9.]$/.test(key) || ["π", "e", "("].includes(key);
+    const fresh = phase === "entry" && current === "0" && !operator;
+    const prefix = Object.hasOwn(scientificFunctions(degrees), key) && !postfix.includes(key);
+    const replace = (phase === "result" && startNew) || (fresh && (startNew || prefix || key === "−"));
+    if (phase !== "pending" && !replace) tokens.push(current);
+    operator = previous = null;
+    percentLabel = "";
+  }
+  if (recalled !== undefined) {
+    const last = tokens.at(-1);
+    if (!last?.endsWith("(") && !Object.hasOwn(precedence, last)) tokens = [];
+    tokens.push(recalled);
+  } else if (key !== "calculate" && key !== "refresh") {
+    editFormula(tokens, key === "percent" ? "%" : key);
+  }
+  if (!tokens.length) return reset();
+  const complete = completeBrackets(tokens);
+  expression = formula(tokens);
+  phase = "editing";
+  try {
+    current = format(evaluateScientific(complete, degrees));
+  } catch (error) {
+    if (!(error instanceof SyntaxError || error instanceof RangeError)) throw error;
+    if (key === "calculate") return reset("Error");
+    current = error instanceof RangeError ? "Error" :
+      tokens.slice().reverse().find(t => Number.isFinite(Number(t))) || "0";
+    return;
+  }
+  if (key === "calculate") {
+    expression = formula(complete);
+    const unit = /sin|cos|tan/.test(expression) ? (degrees ? " · DEG" : " · RAD") : "";
+    if (tokens.length > 1) calculations.add(expression + unit, current);
+    tokens = [];
+    phase = "result";
+  }
+}
+
 function handleInput(key) {
+  // An unfinished scientific expression survives a switch to the standard keypad.
+  if (!science.hidden || tokens.length) {
+    updateScientific(key);
+    return render();
+  }
   const numeric = /^[0-9.]$/.test(key);
   if (key === "clear") reset();
   else if (phase === "invalidChain") {
@@ -119,12 +174,45 @@ function handleInput(key) {
 }
 
 function reuseResult(value) {
+  if (tokens.length) {
+    updateScientific(null, value);
+    return render();
+  }
   if (!operator) reset();
   current = value;
   percentLabel = "";
   phase = operator ? "recalled" : "result";
   render();
 }
+
+modes.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  science.hidden = button === modes.firstElementChild;
+  for (const option of modes.children) option.setAttribute("aria-pressed", option === button);
+  button.blur();
+});
+
+science.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { key, alt } = button.dataset;
+  if (key === "second") {
+    second = !second;
+    button.setAttribute("aria-pressed", second);
+    for (const option of science.querySelectorAll("[data-alt]")) {
+      const label = second ? option.dataset.alt : option.dataset.key;
+      option.textContent = ["²", "³"].includes(label) ? "x" + label : label;
+    }
+  } else if (key === "angle") {
+    degrees = !degrees;
+    button.textContent = degrees ? "DEG" : "RAD";
+    if (tokens.length) {
+      updateScientific("refresh");
+      render();
+    }
+  } else handleInput(second && alt ? alt : key);
+});
 
 document.querySelector(".keypad").addEventListener("click", (event) => {
   const button = event.target.closest("button");
@@ -141,6 +229,10 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && event.target?.id === "history-toggle" && !operator) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   const key = event.key;
+  if (!science.hidden && ["(", ")", "^", "!", "e", "π"].includes(key)) {
+    event.preventDefault();
+    return handleInput(key);
+  }
   if (!/^[0-9.]$/.test(key) && !Object.hasOwn(shortcuts, key)) return;
   event.preventDefault();
   if (event.target?.id === "history-toggle") event.target.blur();

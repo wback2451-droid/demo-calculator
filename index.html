@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="A clean, modern calculator." />
-    <title>Calculator</title>
+    <title>Standard &amp; Scientific Calculator</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,6 +15,10 @@
       <button id="history-toggle" aria-label="History" aria-controls="history-panel" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg>
       </button>
+      <div class="modes" role="group" aria-label="Calculator mode">
+        <button aria-pressed="true">Standard</button>
+        <button aria-pressed="false">Scientific</button>
+      </div>
       <section class="display" aria-live="polite">
         <p class="expression" id="expression">&nbsp;</p>
         <p class="result" id="result">0</p>
@@ -22,6 +26,23 @@
       </section>
 
       <div class="controls">
+        <section class="science" aria-label="Scientific functions" hidden>
+          <button data-key="second" aria-pressed="false">2nd</button>
+          <button data-key="angle" title="Switch degrees and radians">DEG</button>
+          <button data-key="(">(</button>
+          <button data-key=")">)</button>
+          <button data-key="π">π</button>
+          <button data-key="sin" data-alt="asin">sin</button>
+          <button data-key="cos" data-alt="acos">cos</button>
+          <button data-key="tan" data-alt="atan">tan</button>
+          <button data-key="log" data-alt="10ˣ">log</button>
+          <button data-key="ln" data-alt="eˣ">ln</button>
+          <button data-key="²" data-alt="³">x²</button>
+          <button data-key="^">xʸ</button>
+          <button data-key="√" data-alt="∛">√</button>
+          <button data-key="!">x!</button>
+          <button data-key="e">e</button>
+        </section>
         <section class="keypad" aria-label="Calculator keys">
           <button class="key utility" data-action="clear">C</button>
           <button class="key utility" data-action="toggle-sign">+/-</button>
@@ -62,6 +83,7 @@
       </div>
     </main>
     <script src="history.js"></script>
+    <script src="scientific.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

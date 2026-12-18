@@ -34,6 +34,8 @@ function createHistory() {
   function show(open) {
     panel.hidden = !open;
     keypad.inert = open;
+    document.querySelector(".science").inert = open;
+    document.querySelector(".modes").inert = open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) {
       draw();
